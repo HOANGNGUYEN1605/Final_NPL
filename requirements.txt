@@ -1,0 +1,35 @@
+# Core NLP & Preprocessing & Web Crawling (Lab 01-03)
+underthesea>=6.8.0
+emoji>=2.8.0
+pyvi>=0.1.1
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+
+# Classical ML, Vectorization & Similarity (Lab 04, 06, 07, 09, 10)
+scikit-learn>=1.3.0
+scipy>=1.11.0
+pandas>=2.0.0
+numpy>=1.24.0
+joblib>=1.3.0
+
+# Word Embeddings (Lab 05)
+gensim>=4.3.0
+
+# Deep Learning (Lab 08)
+tensorflow>=2.15.0
+
+# Transformer Fine-tuning: vi-electra-small (Lab 12)
+torch>=2.2.0,<3.0
+transformers>=4.55.0,<5.0
+datasets>=3.0.0,<5.0
+accelerate>=1.10.0,<2.0
+safetensors>=0.4.0
+
+# Web UI & Visualization & Notebook
+streamlit>=1.32.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+wordcloud>=1.9.0
+tqdm>=4.66.0
+jupyter>=1.0.0
+notebook>=7.0.0
