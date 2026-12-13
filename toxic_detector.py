@@ -73,6 +73,8 @@ _TOXIC_PATTERNS: List[Tuple[str, str]] = [
     (r"0[3|5|7|8|9]\d{8}", "số_điện_thoại"),
     # Emoji phổ biến thể hiện tức giận / xúc phạm
     (r"[😡🤬👊💀☠️🖕]", "emoji_tức_giận"),
+    # Từ tục bị che ký tự bằng dấu sao (VD: ch*, l**, đ**, c**)
+    (r"(?i)\b(?:ch|đ|đm|l|c|m|cl|vl|d)[*]{1,4}\b", "từ_che_ký_tự"),
 ]
 
 # Từ điển chuẩn hóa teencode đơn giản
@@ -134,15 +136,15 @@ class ToxicDetector:
     # -----------------------------------------------------------------------
 
     def _load_keywords(self, keyword_file: Optional[str]) -> List[str]:
-        """Tải danh sách từ toxic từ file; dùng danh sách mặc định nếu lỗi."""
-        # Thử dùng file người dùng truyền vào
+        """Tải và gộp danh sách từ toxic từ file với danh sách mặc định."""
+        file_kws: List[str] = []
         if keyword_file and Path(keyword_file).exists():
-            return self._read_keyword_file(keyword_file)
-        # Thử dùng file mặc định trong thư mục data/
-        if _DEFAULT_KEYWORD_FILE.exists():
-            return self._read_keyword_file(str(_DEFAULT_KEYWORD_FILE))
-        # Dùng danh sách cứng
-        return _DEFAULT_TOXIC_KEYWORDS
+            file_kws = self._read_keyword_file(keyword_file)
+        elif _DEFAULT_KEYWORD_FILE.exists():
+            file_kws = self._read_keyword_file(str(_DEFAULT_KEYWORD_FILE))
+        # Gộp cả hai danh sách và loại bỏ trùng lặp (giữ nguyên thứ tự)
+        merged = list(dict.fromkeys([kw.lower() for kw in (file_kws + _DEFAULT_TOXIC_KEYWORDS)]))
+        return merged
 
     @staticmethod
     def _read_keyword_file(path: str) -> List[str]:

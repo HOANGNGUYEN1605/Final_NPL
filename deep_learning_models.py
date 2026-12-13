@@ -53,6 +53,7 @@ except ImportError:
 # PHẦN 1: DEEP LEARNING — TEXTCNN & LSTM (LAB 08)
 # ==============================================================================
 
+# [HÀM] Tạo kiến trúc mạng TextCNN (Embedding -> Conv1D -> GlobalMaxPooling -> Softmax)
 def build_cnn_model(
     vocab_size: int,
     max_len: int = 64,
@@ -82,6 +83,7 @@ def build_cnn_model(
     return model
 
 
+# [HÀM] Tạo kiến trúc mạng LSTM xử lý chuỗi tuần tự (Embedding -> LSTM -> Dropout -> Softmax)
 def build_lstm_model(
     vocab_size: int,
     max_len: int = 64,
@@ -135,6 +137,7 @@ class KerasTextClassifier:
         self.model = None
         self.history = None
 
+    # [HÀM] Fit Tokenizer CHỈ trên tập TRAIN (tránh Data Leakage), pad chuỗi và huấn luyện TextCNN/LSTM
     def fit(
         self,
         X_train_texts: List[str],
@@ -182,6 +185,7 @@ class KerasTextClassifier:
         )
         return self
 
+    # [HÀM] Chuyển câu mới thành chuỗi ID, chạy qua mô hình Keras và trả về nhãn + xác suất
     def predict(self, texts: List[str]) -> Tuple[np.ndarray, np.ndarray]:
         if self.model is None:
             raise RuntimeError("Model chưa được huấn luyện.")
@@ -192,6 +196,7 @@ class KerasTextClassifier:
         labels = self.label_encoder.inverse_transform(pred_ids)
         return labels, probs
 
+    # [HÀM] Đánh giá mô hình Deep Learning bằng Accuracy & Macro F1
     def evaluate(self, X_test_texts: List[str], y_test: List[str]) -> Dict[str, Any]:
         preds, _ = self.predict(X_test_texts)
         acc = accuracy_score(y_test, preds)
@@ -247,6 +252,7 @@ class ViElectraSentimentClassifier:
             remove_columns=["input_text"],
         )
 
+    # [HÀM] Tính Accuracy và Macro F1 trong lúc Hugging Face Trainer đánh giá từng epoch
     @staticmethod
     def compute_metrics(eval_pred) -> Dict[str, float]:
         logits, labels = eval_pred
@@ -256,6 +262,7 @@ class ViElectraSentimentClassifier:
             "macro_f1": float(f1_score(labels, preds, average="macro", zero_division=0)),
         }
 
+    # [HÀM] Fine-tune mô hình Transformer tiếng Việt (NlpHUST/vi-electra-small) và lưu checkpoint
     def fit(
         self,
         train_texts: List[str],
@@ -328,6 +335,7 @@ class ViElectraSentimentClassifier:
             "saved_dir": output_dir,
         }
 
+    # [HÀM] Nạp lại mô hình Transformer đã fine-tune từ thư mục đã lưu
     @classmethod
     def load(cls, model_dir: str, max_length: int = 64) -> "ViElectraSentimentClassifier":
         if not TRANSFORMERS_AVAILABLE:
@@ -345,6 +353,7 @@ class ViElectraSentimentClassifier:
         instance.label2id = {v: k for k, v in instance.id2label.items()}
         return instance
 
+    # [HÀM] Dự đoán cảm xúc 1 câu bằng Transformer (tắt gradient bằng torch.no_grad)
     def predict(self, text: str) -> Tuple[str, float]:
         if self.model is None:
             raise RuntimeError("Model chưa được train hoặc load.")

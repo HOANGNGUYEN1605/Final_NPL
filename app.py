@@ -166,6 +166,10 @@ LABEL_MAP = {
 }
 
 
+# ==============================================================================
+# [HÀM KHỞI TẠO & CACHE] Nạp dữ liệu, Tiền xử lý, ToxicDetector, 4 Mô hình & Search Engine
+# Dùng @st.cache_resource để chỉ chạy 1 lần khi mở web, giúp thao tác cực nhanh.
+# ==============================================================================
 @st.cache_resource
 def load_resources():
     """Khởi tạo và cache các module NLP + bộ nhiều mô hình để so sánh."""
@@ -236,6 +240,10 @@ def load_resources():
     return preprocessor, toxic_detector, models_dict, vielectra_model, retrieval_engine, df
 
 
+# ==============================================================================
+# [HÀM XAI] Giải thích từ khóa nào kéo mô hình dự đoán về nhãn đích
+# Cách tính: Giá trị TF-IDF của từ trong câu × trọng số coef_ của Logistic Regression.
+# ==============================================================================
 def explain_word_contributions(word_lr_pipe: Pipeline, cleaned_text: str, target_label: str, top_k: int = 6):
     """Giải thích các từ/cụm từ đóng góp lớn nhất vào quyết định dự đoán (Explainable AI)."""
     vec = word_lr_pipe.named_steps["tfidf"]

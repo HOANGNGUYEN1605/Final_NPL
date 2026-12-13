@@ -38,6 +38,10 @@ HF_SPLITS_API = "https://datasets-server.huggingface.co/splits"
 HF_ROWS_API = "https://datasets-server.huggingface.co/rows"
 
 
+# ==============================================================================
+# [HÀM 1] Tự động dò tên config & split hợp lệ trên Hugging Face API
+# Tác dụng: Tránh lỗi 404 khi mỗi bộ dữ liệu đặt tên config/split khác nhau.
+# ==============================================================================
 def _discover_config_and_split(dataset_name: str, preferred_split: str = "train") -> Tuple[str, str]:
     """Tự động truy vấn /splits để lấy đúng tên config và split hợp lệ trên Hugging Face."""
     resp = requests.get(HF_SPLITS_API, params={"dataset": dataset_name}, timeout=15)
@@ -52,6 +56,10 @@ def _discover_config_and_split(dataset_name: str, preferred_split: str = "train"
     return splits[0]["config"], splits[0]["split"]
 
 
+# ==============================================================================
+# [HÀM 2] Tải dữ liệu theo từng lô (100 dòng/lần) từ Hugging Face Server API
+# Tác dụng: Dùng khi máy chưa cài thư viện `datasets`, chỉ cần `requests`.
+# ==============================================================================
 def _fetch_via_hf_api(
     dataset_name: str,
     preferred_split: str = "train",
@@ -91,6 +99,10 @@ def _fetch_via_hf_api(
     return rows
 
 
+# ==============================================================================
+# [HÀM 3] Hàm bọc thông minh chọn cách tải tốt nhất
+# Tác dụng: Ưu tiên dùng thư viện `datasets`; nếu lỗi thì chuyển sang REST API.
+# ==============================================================================
 def _load_rows_any(dataset_name: str, max_rows: int) -> List[Dict[str, Any]]:
     """Tải tối đa max_rows từ Hugging Face (thử datasets lib trước, sau đó Datasets Server API)."""
     if HF_DATASETS_AVAILABLE:
@@ -107,6 +119,10 @@ def _load_rows_any(dataset_name: str, max_rows: int) -> List[Dict[str, Any]]:
     return _fetch_via_hf_api(dataset_name, preferred_split="train", max_rows=max_rows)
 
 
+# ==============================================================================
+# [HÀM 4] Quy đổi các kiểu nhãn cảm xúc khác nhau về 3 nhãn chuẩn
+# Tác dụng: Đưa 0/neg -> negative, 1/neu -> neutral, 2/pos -> positive.
+# ==============================================================================
 def _normalize_sentiment_label(raw_val: Any) -> Optional[str]:
     if raw_val is None:
         return None
@@ -120,6 +136,10 @@ def _normalize_sentiment_label(raw_val: Any) -> Optional[str]:
     return None
 
 
+# ==============================================================================
+# [HÀM 5] Tải dữ liệu Cảm xúc (Sentiment) từ các nguồn công khai uy tín
+# Tác dụng: Thử lần lượt UIT-VSFC -> Vietnamese-SA -> VN-Comment-Sentiment.
+# ==============================================================================
 def load_sentiment_corpus(max_rows: int = 3000) -> pd.DataFrame:
     """Tải dữ liệu Sentiment tiếng Việt từ các nguồn công khai uy tín."""
     candidates = [
@@ -161,6 +181,10 @@ def load_sentiment_corpus(max_rows: int = 3000) -> pd.DataFrame:
     raise RuntimeError(f"Không thể tải nguồn Sentiment nào. Lỗi cuối: {last_err}")
 
 
+# ==============================================================================
+# [HÀM 6] Tải dữ liệu Độc hại (Toxic/Hate Speech) từ Hugging Face / GitHub
+# Tác dụng: Chuẩn hóa tên cột về chữ thường, gán nhãn toxic (0/1) & source.
+# ==============================================================================
 def load_toxic_corpus(max_rows: int = 3000) -> pd.DataFrame:
     """Tải dữ liệu Toxic / Hate Speech tiếng Việt từ các nguồn công khai uy tín."""
     def _parse_toxic_rows(raw_rows: List[Dict[str, Any]], source_label: str) -> List[Dict[str, Any]]:
@@ -231,6 +255,10 @@ def load_toxic_corpus(max_rows: int = 3000) -> pd.DataFrame:
     raise RuntimeError("Không thể tải nguồn Toxic. Chi tiết: " + " | ".join(errors))
 
 
+# ==============================================================================
+# [HÀM 7] Hàm chính: Hợp nhất dữ liệu thật + dữ liệu mẫu, khử trùng & lưu CSV
+# Tác dụng: Tạo ra file `data/dataset_real.csv` (chuẩn UTF-8 BOM mở đẹp Excel).
+# ==============================================================================
 def build_real_dataset(
     output_path: str = "data/dataset_real.csv",
     max_per_source: int = 3000,

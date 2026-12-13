@@ -88,6 +88,7 @@ class NLPAssistantBot:
         self.state: str = "idle"
         self.intent_model = self._train_intent_classifier()
 
+    # [HÀM] Huấn luyện mô hình phân loại Intent (char_wb TF-IDF + LogisticRegression)
     @staticmethod
     def _train_intent_classifier() -> Pipeline:
         texts = [t for t, _ in _INTENT_TRAINING_DATA]
@@ -99,6 +100,7 @@ class NLPAssistantBot:
         pipe.fit(texts, labels)
         return pipe
 
+    # [HÀM] Cắt bỏ nội dung sau dấu ':' hoặc trong ngoặc kép trước khi đoán Intent để tránh loãng xác suất
     @staticmethod
     def _extract_intent_prefix(message: str) -> str:
         """Tách phần lệnh trước dấu ':' hoặc ngoặc kép để tránh loãng xác suất intent."""
@@ -107,6 +109,7 @@ class NLPAssistantBot:
             cleaned = cleaned.split(":", 1)[0]
         return cleaned.lower().strip() or message.lower().strip()
 
+    # [HÀM] Nhận diện ý định (Intent) theo cơ chế lai: Rule từ khóa đầu câu + mô hình ML
     def predict_intent(self, message: str) -> Tuple[str, float]:
         prefix = self._extract_intent_prefix(message)
         lower_msg = message.lower().strip()
@@ -122,6 +125,7 @@ class NLPAssistantBot:
         idx = int(probs.argmax())
         return classes[idx], float(probs[idx])
 
+    # [HÀM] Trích xuất phần nội dung bình luận/từ khóa (Slot) bằng Regex
     @staticmethod
     def extract_target_text(message: str) -> Optional[str]:
         """Trích xuất nội dung bình luận / từ khóa sau dấu ':', trong ngoặc kép hoặc sau động từ."""
@@ -148,6 +152,7 @@ class NLPAssistantBot:
                 return candidate
         return None
 
+    # [HÀM] Gọi pipeline cảm xúc + ToxicDetector để trả lời kết quả kiểm duyệt
     def _run_analysis(self, target_text: str) -> str:
         prep = self.preprocessor.preprocess(target_text)
         probs = self.sentiment_pipeline.predict_proba([prep["final_text"]])[0]
@@ -172,6 +177,7 @@ class NLPAssistantBot:
             lines.append(f"- **Từ khóa vi phạm:** `{', '.join(kws)}`")
         return "\n".join(lines)
 
+    # [HÀM] Gọi CommentRetrievalEngine tìm top-3 bình luận tương đồng
     def _run_search(self, query: str) -> str:
         if self.retrieval_engine is None:
             return "Hiện chưa có chỉ mục dữ liệu để tìm kiếm."
@@ -183,6 +189,7 @@ class NLPAssistantBot:
             lines.append(f"- `[{row['score']:.2f}]` ({row.get('sentiment', '')}) {row['text']}")
         return "\n".join(lines)
 
+    # [HÀM] Điều phối hội thoại chính: xử lý 'hủy' -> Dialog State -> Intent -> tự phân tích câu tự nhiên
     def reply(self, user_message: str) -> Dict[str, Any]:
         msg = (user_message or "").strip()
         if not msg:

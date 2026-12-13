@@ -78,6 +78,7 @@ class NLPPipelineApp:
         self.pipeline_path = os.path.join(self.models_dir, "sentiment_pipeline.pkl")
         self.sentiment_pipeline = None
 
+# [HÀM] Nạp dữ liệu (ưu tiên dataset_real.csv nếu có) và chạy tiền xử lý hàng loạt
     def _load_and_preprocess(self) -> pd.DataFrame:
         if not os.path.exists(self.data_path):
             raise FileNotFoundError(f"Không tìm thấy dữ liệu tại: {self.data_path}")
@@ -87,6 +88,7 @@ class NLPPipelineApp:
         df["final_text"] = [r["final_text"] for r in prep_results]
         return df
 
+    # [HÀM] Chạy toàn bộ pipeline 8 bước: EDA -> Tiền xử lý -> CV -> Controlled Exp -> Lưu Pipeline -> W2V -> Search -> Toxic
     def run_full_pipeline(self):
         banner()
         print("\n🚀 BƯỚC 1: NẠP & KHÁM PHÁ DỮ LIỆU (EDA)")
@@ -170,6 +172,7 @@ class NLPPipelineApp:
         print("✅ TOÀN BỘ PIPELINE NLP (THEO LAB 01-10) ĐÃ HOÀN TẤT!")
         print("=" * 80)
 
+    # [HÀM] Huấn luyện & đánh giá mô hình Deep Learning TextCNN và LSTM
     def train_deep_learning(self):
         banner()
         if not TF_AVAILABLE:
@@ -187,6 +190,7 @@ class NLPPipelineApp:
             res = clf.evaluate(X_test, y_test)
             print(f"  => {res['model']} | Accuracy={res['accuracy']:.4f} | Macro F1={res['macro_f1']:.4f}")
 
+    # [HÀM] Fine-tune mô hình Transformer tiếng Việt NlpHUST/vi-electra-small
     def train_transformer(self):
         banner()
         if not TRANSFORMERS_AVAILABLE:
@@ -204,6 +208,7 @@ class NLPPipelineApp:
         print(f"-> Hoàn tất! Train Loss={info['train_loss']} | Val Metrics={info['val_metrics']}")
         print(f"-> Đã lưu model tại: {info['saved_dir']}")
 
+    # [HÀM] Tìm kiếm top-k bình luận tương đồng theo Cosine Similarity
     def search_similar(self, query: str, top_k: int = 5):
         df = pd.read_csv(self.data_path)
         engine = CommentRetrievalEngine(ngram_range=(1, 2)).build_index(df, text_fields=("text",))
@@ -211,6 +216,7 @@ class NLPPipelineApp:
         print(f"\n🔍 Kết quả tìm kiếm tương đồng cho: \"{query}\"")
         print(res.to_string(index=False))
 
+    # [HÀM] Dự đoán cảm xúc (có kiểm tra ngưỡng Fallback) & kiểm tra Toxic cho 1 câu
     def predict_one(self, text: str):
         prep_res = self.preprocessor.preprocess(text)
         cleaned = prep_res["final_text"]
@@ -250,6 +256,7 @@ class NLPPipelineApp:
             print(f"⚠️ Từ khóa vi phạm: {toxic_res['matched_kw']}")
         print("=" * 62 + "\n")
 
+    # [HÀM] Vòng lặp nhập câu hỏi trực tiếp từ bàn phím trên Terminal
     def interactive_mode(self):
         banner()
         print("\n💬 CHẾ ĐỘ NHẬP LIỆU TƯƠNG TÁC (Gõ 'exit' hoặc 'quit' để thoát)")
@@ -268,6 +275,7 @@ class NLPPipelineApp:
                 break
 
 
+# [HÀM CHÍNH] Đọc tham số dòng lệnh (--train, --predict, --search, ...) và gọi chức năng tương ứng
 def main():
     parser = argparse.ArgumentParser(description="Vietnamese Sentiment & Toxic Detection NLP (VKU)")
     parser.add_argument("--train", action="store_true", help="Chạy pipeline chuẩn (Lab 01-10)")

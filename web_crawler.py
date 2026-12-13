@@ -25,6 +25,10 @@ except ImportError:
     HAS_UTS_SENT = False
 
 
+# ==============================================================================
+# [HÀM 1] Làm sạch chuỗi văn bản trích xuất từ HTML
+# Tác dụng: Gom nhiều dấu cách / tab / xuống dòng thừa thành 1 dấu cách.
+# ==============================================================================
 def clean_extracted_text(text: str) -> str:
     """Làm sạch văn bản trích xuất từ HTML theo Lab 02."""
     if not text:
@@ -33,6 +37,10 @@ def clean_extracted_text(text: str) -> str:
     return text.strip()
 
 
+# ==============================================================================
+# [HÀM 2] Tải trang web từ URL, lọc thẻ rác và tách thành từng câu sạch
+# Tác dụng: Cấp dữ liệu văn bản từ Internet cho mô hình phân tích cảm xúc/toxic.
+# ==============================================================================
 def fetch_and_extract_sentences(
     url: str,
     timeout: int = 12,

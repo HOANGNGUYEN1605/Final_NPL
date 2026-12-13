@@ -34,6 +34,7 @@ class Word2VecEmbedder:
     Huấn luyện và trích xuất vector biểu diễn văn bản bằng Word2Vec (Lab 05).
     """
 
+    # [HÀM] Khởi tạo các siêu tham số Word2Vec (kích thước vector, cửa sổ ngữ cảnh, Skip-gram/CBOW)
     def __init__(
         self,
         vector_size: int = 100,
@@ -51,6 +52,7 @@ class Word2VecEmbedder:
         self.seed = seed
         self.model = None
 
+    # [HÀM] Huấn luyện mô hình Word2Vec từ danh sách các câu đã tách từ
     def fit(self, token_lists: List[List[str]]) -> "Word2VecEmbedder":
         """Huấn luyện Word2Vec trên danh sách câu đã tách từ."""
         if not GENSIM_AVAILABLE:
@@ -70,6 +72,7 @@ class Word2VecEmbedder:
         )
         return self
 
+    # [HÀM] Lấy trung bình cộng vector các từ trong câu để tạo vector đại diện cho cả bình luận
     def average_document_vector(self, tokens: List[str]) -> np.ndarray:
         """Tính vector trung bình của các token có trong từ điển Word2Vec."""
         if self.model is None:
@@ -81,10 +84,12 @@ class Word2VecEmbedder:
             return np.zeros(self.vector_size, dtype=np.float32)
         return np.mean(valid_vecs, axis=0)
 
+    # [HÀM] Biến đổi toàn bộ tập văn bản thành ma trận vector (N x vector_size)
     def transform(self, token_lists: List[List[str]]) -> np.ndarray:
         """Biến đổi toàn bộ corpus thành ma trận Document Vectors (N x vector_size)."""
         return np.vstack([self.average_document_vector(toks) for toks in token_lists])
 
+    # [HÀM] Đo tỷ lệ từ nằm trong từ điển (in_vocab) và liệt kê các từ lạ ngoài từ điển (OOV)
     def document_coverage(self, tokens: List[str]) -> Dict[str, Any]:
         """Đo tỷ lệ từ có trong vocabulary vs OOV (Lab 05)."""
         if self.model is None:
@@ -100,6 +105,7 @@ class Word2VecEmbedder:
             "coverage": len(in_vocab) / len(tokens),
         }
 
+    # [HÀM] Tìm top-n từ có ngữ cảnh gần nhất với từ đầu vào trong không gian vector
     def most_similar(self, word: str, topn: int = 5) -> List[Tuple[str, float]]:
         """Tìm top-n từ gần nhất trong không gian Word2Vec."""
         if self.model is None:
@@ -113,6 +119,7 @@ class Word2VecEmbedder:
 # PHẦN 2: TF-IDF RETRIEVAL & SIMILARITY ENGINE (LAB 10)
 # ==============================================================================
 
+# [HÀM] Tính chỉ số đánh giá Precision@k cho hệ thống tìm kiếm (nhãn >= 1 là liên quan)
 def precision_at_k(relevance_labels: Sequence[int], k: int) -> float:
     """Tính Precision@k theo chuẩn Lab 10 (nhãn >= 1 được tính là relevant)."""
     if k <= 0:
@@ -128,6 +135,7 @@ class CommentRetrievalEngine:
     Hỗ trợ tra cứu các bình luận mẫu/độc hại tương tự để đối chiếu và phân tích lỗi.
     """
 
+    # [HÀM] Khởi tạo các siêu tham số Word2Vec (kích thước vector, cửa sổ ngữ cảnh, Skip-gram/CBOW)
     def __init__(
         self,
         ngram_range: Tuple[int, int] = (1, 2),
@@ -140,6 +148,7 @@ class CommentRetrievalEngine:
         self.vectorizer: Optional[TfidfVectorizer] = None
         self.doc_matrix = None
 
+    # [HÀM] Học từ điển TF-IDF một lần trên kho bình luận và lưu ma trận đã chuẩn hóa L2
     def build_index(
         self,
         documents: pd.DataFrame,
@@ -198,6 +207,7 @@ class CommentRetrievalEngine:
                 break
         return pd.DataFrame(rows)
 
+    # [HÀM] Tìm top-k bình luận giống câu truy vấn nhất bằng Cosine Similarity
     def search(
         self,
         query: str,
@@ -213,6 +223,7 @@ class CommentRetrievalEngine:
         scores = (self.doc_matrix @ q_vector.T).toarray().ravel()
         return self._format_ranked(scores, top_k=top_k, sentiment=sentiment)
 
+    # [HÀM] Gợi ý top-k bình luận tương tự với bình luận tại vị trí doc_pos (bỏ qua chính nó)
     def recommend(
         self,
         doc_pos: int,
